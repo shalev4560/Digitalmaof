@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shalev Digital+ Tool</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f5f5f5;
+    color: #333;
+  }
+  header {
+    background: linear-gradient(90deg, #f57c00, #ff9800);
+    color: white;
+    padding: 20px;
+    text-align: center;
+    font-size: 1.6em;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+  }
+  .card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+  label {
+    font-weight: bold;
+    display: block;
+    margin-bottom: 5px;
+  }
+  input, textarea {
+    width: 100%;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 1em;
+    margin-bottom: 10px;
+  }
+  textarea {
+    min-height: 80px;
+  }
+  button {
+    background: #f57c00;
+    border: none;
+    color: white;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 1em;
+    cursor: pointer;
+    margin-top: 5px;
+  }
+  button:hover {
+    background: #ef6c00;
+  }
+  .step {
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fafafa;
+  }
+  .step h3 {
+    background: #ff9800;
+    color: white;
+    padding: 8px;
+    margin: 0;
+    border-radius: 6px 6px 0 0;
+    font-size: 1em;
+  }
+  .step pre {
+    padding: 10px;
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: inherit;
+  }
+  .copy-btn {
+    float: left;
+    background: #ccc;
+    color: #333;
+    padding: 4px 8px;
+    font-size: 0.8em;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 5px;
+  }
+</style>
+</head>
+<body>
+
+<header>Shalev Digital+ Tool</header>
+
+<main>
+  <div class="card">
+    <label for="role">🔍 איזה תפקיד אתה מגייס?</label>
+    <input id="role" type="text" placeholder="לדוגמה: מפעיל/ת מכונה במפעל מזון במודיעין" />
+
+    <details>
+      <summary>📝 שאלון אופציונלי</summary>
+      <label>תיאור התפקיד</label>
+      <textarea id="desc"></textarea>
+      <label>דרישות</label>
+      <textarea id="req"></textarea>
+      <label>יתרונות המשרה</label>
+      <textarea id="perks"></textarea>
+      <label>מה החברה עושה</label>
+      <textarea id="about"></textarea>
+    </details>
+
+    <button onclick="generateFlow()">צור פלט מלא</button>
+  </div>
+
+  <div id="output"></div>
+</main>
+
+<script>
+const profiles = [
+  {
+    key: /מפעיל|ייצור|מחסן|מלגזן/i,
+    category: "תפעול וייצור",
+    sourcing: ["קבוצות פייסבוק אזוריות","לוחות דרושים","חבר מביא חבר","טיקטוק ואינסטגרם רילס","מרכזי תעסוקה"],
+    phone: ["ניסיון בייצור או לוגיסטיקה","עבודה במשמרות","שמירה על בטיחות ואיכות","זמינות מיידית","ציפיות שכר"],
+    social: ["פייסבוק","טיקטוק","וואטסאפ קהילתי"],
+    keywords: ["ייצור","משמרות","לוגיסטיקה","בטיחות","מלגזה"],
+    explainer: "הפעלה ובקרה של קווי ייצור, שמירה על בטיחות ואיכות ועמידה ביעדים."
+  },
+  {
+    key: /שירות|מוקד|טלפ|נציג/i,
+    category: "שירות ומוקדים",
+    sourcing: ["קבוצות פייסבוק למוקדים","לוחות דרושים שירות","טלגרם/וואטסאפ קהילות","המלצות עובדים","קמפיינים ממומנים"],
+    phone: ["ניסיון בשירות לקוחות","התמודדות עם לקוח לא מרוצה","זמינות למשמרות","שפות","ציפיות שכר"],
+    social: ["פייסבוק","אינסטגרם","וואטסאפ"],
+    keywords: ["שירות","מוקד","SLA","CRM","מכירה רכה"],
+    explainer: "מענה ללקוחות, פתרון בעיות ותיעוד אינטראקציות במערכות."
+  }
+];
+
+function detectProfile(role){
+  for(const p of profiles){
+    if(p.key.test(role)) return p;
+  }
+  return {
+    category: "כללי",
+    sourcing: ["לינקדאין","פייסבוק","וואטסאפ","טלגרם"],
+    phone: ["ניסיון רלוונטי","כלים בהם השתמשת","זמינות","אתגר מקצועי","ציפיות שכר"],
+    social: ["לינקדאין","פייסבוק"],
+    keywords: ["עבודה","דרושים","גיוס"],
+    explainer: "תיאור כללי של העיסוק והמשימות בתפקיד."
+  };
+}
+
+function generateFlow(){
+  const role = document.getElementById("role").value.trim();
+  const desc = document.getElementById("desc").value.trim();
+  const req = document.getElementById("req").value.trim();
+  const perks = document.getElementById("perks").value.trim();
+  const about = document.getElementById("about").value.trim();
+
+  if(!role){
+    alert("אנא הזן תפקיד");
+    return;
+  }
+
+  const prof = detectProfile(role);
+
+  const explainer = desc || prof.explainer;
+  const sources = prof.sourcing.map(s=>"- "+s).join("\n");
+  const phoneShort = `שלום, קיבלת את השיחה בנוגע ל-${role}.\nשאלות קצרות:\n${prof.phone.map((q,i)=>(i+1)+". "+q).join("\n")}`;
+  const fbAd = `📢 מחפשים ${role}\nמה עושים: ${explainer}\nדרישות: ${req || "ניסיון רלוונטי"}\nיתרונות: ${perks || "תנאים מעולים"}\nעל החברה: ${about || "חברה מובילה בתחומה"}\n📩 שלחו קו"ח בהודעה פרטית!`;
+  const keywords = [...prof.keywords, ...role.split(" ")].join(", ");
+  const social = prof.social.map(s=>"- "+s).join("\n");
+
+  const html = [
+    step("הסבר על העיסוק", explainer),
+    step("מקורות גיוס רלוונטיים", sources),
+    step("ראיון טלפוני קצר (3-4 דקות)", phoneShort),
+    step("מודעת פייסבוק שיווקית", fbAd),
+    step("מילות מפתח לחיפוש", keywords),
+    step("רשתות חברתיות מומלצות", social)
+  ].join("");
+
+  document.getElementById("output").innerHTML = html;
+}
+
+function step(title, content){
+  return `
+  <div class="step">
+    <h3>${title} <span class="copy-btn" onclick="copyContent(this)">העתק</span></h3>
+    <pre>${content}</pre>
+  </div>`;
+}
+
+function copyContent(btn){
+  const text = btn.parentElement.nextElementSibling.innerText;
+  navigator.clipboard.writeText(text);
+  btn.innerText = "הועתק!";
+  setTimeout(()=>btn.innerText="העתק",1000);
+}
+</script>
+
+</body>
+</html>
